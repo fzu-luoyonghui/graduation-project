@@ -1,0 +1,29 @@
+﻿# 屏蔽 Python 虚拟环境（必加）
+.venv/
+venv/
+env/
+
+# 屏蔽超大二进制文件
+*.pyd
+*.dll
+*.so
+*.exe
+*.lib
+
+# Python 编译文件
+__pycache__/
+*.pyc
+*.pyo
+
+# 编辑器配置
+.vscode/
+.idea/
+*.swp
+
+# 系统垃圾文件
+Thumbs.db
+.DS_Store
+
+# 日志/临时文件
+*.log
+*.tmp

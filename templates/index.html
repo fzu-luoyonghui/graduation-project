@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医疗知识图谱问答系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            overflow: hidden;
+        }
+
+        /* 顶部导航栏 */
+        .top-nav {
+            background-color: #fff;
+            border-bottom: 1px solid #e8e8e8;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            color: #666;
+            height: 52px;
+        }
+
+        .top-nav .system-name {
+            font-weight: 600;
+            font-size: 16px;
+            color: #4285f4;
+        }
+
+        .top-nav .user-info {
+            color: #333;
+        }
+
+        /* 主容器：侧边栏 + 内容区 */
+        .container {
+            display: flex;
+            height: calc(100vh - 52px);
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            width: 220px;
+            background-color: #344054;
+            color: #fff;
+            padding-top: 20px;
+            height: 100%;
+        }
+
+        .sidebar .logo {
+            padding: 0 24px 20px;
+            font-size: 16px;
+            font-weight: 600;
+            border-bottom: 1px solid #475467;
+            margin-bottom: 20px;
+        }
+
+        .sidebar ul {
+            list-style: none;
+        }
+
+        .sidebar ul li a {
+            display: flex;
+            align-items: center;
+            padding: 12px 24px;
+            color: #d0d5dd;
+            text-decoration: none;
+            transition: all 0.2s;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .sidebar ul li a:hover,
+        .sidebar ul li a.active {
+            background-color: #475467;
+            color: #fff;
+        }
+
+        .sidebar ul li a i {
+            margin-right: 12px;
+            font-size: 16px;
+        }
+
+        /* 内容区 */
+        .content {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            height: 100%;
+        }
+
+        /* ========== 新增：首页蓝色背景板 + 使用流程 ========== */
+        .home-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+        }
+        /* 蓝色背景板（占页面一半多空间） */
+        .home-bg-panel {
+            width: 100%;
+            height: 60%; /* 超过一半的页面空间 */
+            background: linear-gradient(135deg, #4285f4 0%, #5b9bf3 100%);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 12px rgba(66, 133, 244, 0.2);
+        }
+        /* 按钮容器（在蓝色背景板内） */
+        .home-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            width: 90%;
+            padding: 20px 0;
+        }
+        .function-btn {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 8px;
+            padding: 40px 20px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        .function-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+            border-color: #fff;
+            background-color: #fff;
+        }
+        .function-btn .icon {
+            font-size: 48px;
+            color: #4285f4;
+            margin-bottom: 20px;
+        }
+        .function-btn h3 {
+            font-size: 20px;
+            margin-bottom: 10px;
+            color: #344054;
+        }
+        .function-btn p {
+            font-size: 14px;
+            color: #666;
+        }
+        /* 使用流程说明 */
+        .home-guide {
+            width: 90%;
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .home-guide h3 {
+            color: #4285f4;
+            font-size: 18px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .home-guide .guide-steps {
+            list-style: none;
+            padding-left: 20px;
+        }
+        .home-guide .guide-steps li {
+            margin: 10px 0;
+            font-size: 15px;
+            color: #333;
+            line-height: 1.6;
+        }
+        .home-guide .guide-steps li::before {
+            content: "✓";
+            color: #4285f4;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        /* 功能页面（默认隐藏） */
+        .page {
+            display: none;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 激活的页面显示 */
+        .page.active {
+            display: block;
+        }
+
+        /* 通用页面样式 */
+        .page h2 {
+            font-size: 20px;
+            margin-bottom: 24px;
+            color: #344054;
+            border-bottom: 1px solid #e8e8e8;
+            padding-bottom: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #344054;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #d0d5dd;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus {
+            border-color: #4285f4;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            background-color: #4285f4;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #3367d6;
+        }
+
+        .result-container {
+            margin-top: 24px;
+            border: 1px solid #e8e8e8;
+            border-radius: 6px;
+            padding: 16px;
+            min-height: 200px;
+            background-color: #f9fafb;
+        }
+
+        .empty-tip {
+            color: #999;
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        .loading-tip {
+            color: #666;
+            text-align: center;
+            padding: 20px 0;
+            display: none;
+        }
+
+        .loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #4285f4;
+            border-top: 2px solid #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 12px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-content {
+            display: block;
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        /* 智能问答页面样式 */
+        .qa-container {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .input-area {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        #question-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #d0d5dd;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        #question-input:focus {
+            border-color: #4285f4;
+        }
+
+        #submit-btn {
+            padding: 12px 24px;
+            background-color: #4285f4;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.2s;
+        }
+
+        #submit-btn:hover {
+            background-color: #3367d6;
+        }
+
+        #submit-btn:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        .answer-area {
+            border: 1px solid #e8e8e8;
+            border-radius: 6px;
+            padding: 16px;
+            min-height: 300px;
+            background-color: #f9fafb;
+            height: 300px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* 多轮对话样式 */
+        .chat-item {
+            margin: 10px 0;
+            width: 100%;
+        }
+        .user-msg {
+            text-align: right;
+            margin-bottom: 8px;
+        }
+        .user-msg span {
+            display: inline-block;
+            background: #e8f4fd;
+            padding: 8px 12px;
+            border-radius: 8px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+        .sys-msg {
+            text-align: left;
+            margin-bottom: 8px;
+        }
+        .sys-msg span {
+            display: inline-block;
+            background: #f0f2f5;
+            padding: 8px 12px;
+            border-radius: 8px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+
+        /* 知识图谱页面样式 - 核心：图谱容器最高优先级 */
+        .kg-container, .symptom-container {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        /* 图谱容器：强制宽高+默认显示，彻底解决渲染问题 */
+        #graph-container {
+            margin-top: 20px;
+            border: 1px solid #e8e8e8;
+            border-radius: 6px;
+            width: 100% !important;
+            height: 450px !important;
+            background-color: #fff;
+            z-index: 1;
+        }
+        /* 图谱加载提示：绝对定位在容器中间 */
+        #kg-loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            background: rgba(255,255,255,0.8);
+            padding: 20px 40px;
+            border-radius: 8px;
+        }
+
+        /* 症状查询结果样式 */
+        .disease-item {
+            border-bottom: 1px solid #e6e6e6;
+            padding: 10px 0;
+        }
+
+        .disease-item h4 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .disease-item p {
+            color: #666;
+            line-height: 1.5;
+        }
+    </style>
+    <!-- 引入ECharts（改用国内稳定CDN） -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <!-- 引入图标库 -->
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <div class="top-nav">
+        <div class="system-name">基于知识图谱的医疗智能问答系统</div>
+        <div class="user-info">
+            <i class="fas fa-user-circle"></i> 游客
+        </div>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="logo">功能导航</div>
+            <ul>
+                <li><a id="sidebar-home" class="active"><i class="fas fa-home"></i> 首页</a></li>
+                <li><a id="sidebar-kg"><i class="fas fa-project-diagram"></i> 知识图谱</a></li>
+                <li><a id="sidebar-qa"><i class="fas fa-question-circle"></i> 智能问答</a></li>
+                <li><a id="sidebar-symptom"><i class="fas fa-stethoscope"></i> 症状查询</a></li>
+            </ul>
+        </div>
+
+        <!-- 内容区 -->
+        <div class="content">
+            <!-- 首页（新增蓝色背景+使用流程） -->
+            <div id="home-page" class="page active">
+                <div class="home-container">
+                    <!-- 蓝色背景板（占页面60%空间） -->
+                    <div class="home-bg-panel">
+                        <!-- 功能按钮（在蓝色背景板内） -->
+                        <div class="home-buttons">
+                            <div class="function-btn" id="btn-kg">
+                                <div class="icon"><i class="fas fa-project-diagram"></i></div>
+                                <h3>知识图谱</h3>
+                                <p>可视化展示医疗知识关联关系</p>
+                            </div>
+                            <div class="function-btn" id="btn-qa">
+                                <div class="icon"><i class="fas fa-question-circle"></i></div>
+                                <h3>智能问答</h3>
+                                <p>基于知识图谱的医疗问题解答（多轮对话）</p>
+                            </div>
+                            <div class="function-btn" id="btn-symptom">
+                                <div class="icon"><i class="fas fa-stethoscope"></i></div>
+                                <h3>症状查询</h3>
+                                <p>根据症状匹配相关疾病与建议</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 使用流程说明 -->
+                    <div class="home-guide">
+                        <h3>本系统使用流程</h3>
+                        <ul class="guide-steps">
+                            <li>步骤1：选择首页功能按钮，进入对应功能模块（智能问答/知识图谱/症状查询）；</li>
+                            <li>步骤2：智能问答模块可输入医疗问题，支持多轮连续对话；</li>
+                            <li>步骤3：知识图谱模块输入疾病名称，可查看该疾病的关联知识可视化图谱；</li>
+                            <li>步骤4：症状查询模块输入具体症状，系统会匹配相关疾病并展示详细信息；</li>
+                            <li>步骤5：所有功能模块操作完成后，可点击左侧导航栏返回首页。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 知识图谱页面（功能不变） -->
+            <div id="kg-page" class="page">
+                <h2>知识图谱查询</h2>
+                <div class="kg-container">
+                    <div class="form-group">
+                        <label for="kg-entity-input">请输入疾病名称（如：高血压1级、普通感冒）：</label>
+                        <input type="text" id="kg-entity-input" class="form-control" placeholder="例如：普通感冒">
+                    </div>
+                    <button id="kg-query-btn" class="btn">查询图谱</button>
+                    <!-- 加载提示 -->
+                    <div class="loading-tip" id="kg-loading">
+                        <div class="loading-spinner"></div>
+                        <span>正在查询图谱，请稍候...</span>
+                    </div>
+                    <!-- 图谱容器：强制渲染，默认显示 -->
+                    <div id="graph-container"></div>
+                </div>
+            </div>
+
+            <!-- 智能问答页面（多轮对话正常） -->
+            <div id="qa-page" class="page">
+                <h2>智能问答（支持多轮对话）</h2>
+                <div class="qa-container">
+                    <div class="input-area">
+                        <input type="text" id="question-input" placeholder="请输入您想要查询的医疗问题（如：普通感冒的症状？）">
+                        <button id="submit-btn">提交查询</button>
+                    </div>
+                    <div class="answer-area">
+                        <div class="loading-tip" id="qa-loading" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+                            <div class="loading-spinner"></div>
+                            <span>正在生成回答，请稍候...</span>
+                        </div>
+                        <div class="result-content" id="answer-result"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 症状查询页面（功能不变） -->
+            <div id="symptom-page" class="page">
+                <h2>症状查询（匹配相关疾病）</h2>
+                <div class="symptom-container">
+                    <div class="form-group">
+                        <label for="symptom-input">请输入您的症状（如：鼻塞、头晕、咳嗽）：</label>
+                        <input type="text" id="symptom-input" class="form-control" placeholder="例如：鼻塞, 咳嗽">
+                    </div>
+                    <button id="symptom-query-btn" class="btn">查询可能疾病</button>
+                    <div class="result-container" id="symptom-result">
+                        <div class="empty-tip" id="symptom-empty">
+                            <i class="fas fa-stethoscope" style="font-size: 32px; margin-bottom: 12px; display: block;"></i>
+                            请输入症状并点击查询
+                        </div>
+                        <div class="loading-tip" id="symptom-loading">
+                            <div class="loading-spinner"></div>
+                            <span>正在分析症状，请稍候...</span>
+                        </div>
+                        <div class="result-content" id="symptom-result-content"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 全局核心变量 ==========
+        let myChart = null; // ECharts实例
+        let chatHistory = [ // 多轮对话记录
+            { role: 'system', content: '你好！我是医疗智能问答助手，支持多轮对话和图谱可视化，请问你有什么医疗问题？' }
+        ];
+        // 页面/导航元素
+        const pages = { home: document.getElementById('home-page'), kg: document.getElementById('kg-page'), qa: document.getElementById('qa-page'), symptom: document.getElementById('symptom-page') };
+        const sidebarLinks = { home: document.getElementById('sidebar-home'), kg: document.getElementById('sidebar-kg'), qa: document.getElementById('sidebar-qa'), symptom: document.getElementById('sidebar-symptom') };
+        const functionButtons = { kg: document.getElementById('btn-kg'), qa: document.getElementById('btn-qa'), symptom: document.getElementById('btn-symptom') };
+
+        // ========== 页面切换逻辑 ==========
+        function switchPage(targetPage) {
+            Object.values(pages).forEach(p => p.classList.remove('active'));
+            Object.values(sidebarLinks).forEach(l => l.classList.remove('active'));
+            pages[targetPage].classList.add('active');
+            sidebarLinks[targetPage].classList.add('active');
+            // 切换到图谱页：强制初始化ECharts + 刷新尺寸
+            if (targetPage === 'kg') {
+                initEcharts();
+                myChart.resize();
+            }
+        }
+        // 侧边栏+首页按钮点击事件
+        sidebarLinks.home.onclick = () => switchPage('home');
+        sidebarLinks.kg.onclick = () => switchPage('kg');
+        sidebarLinks.qa.onclick = () => switchPage('qa');
+        sidebarLinks.symptom.onclick = () => switchPage('symptom');
+        functionButtons.kg.onclick = () => switchPage('kg');
+        functionButtons.qa.onclick = () => switchPage('qa');
+        functionButtons.symptom.onclick = () => switchPage('symptom');
+
+        // ========== 【核心修复】ECharts强制初始化函数 - 确保图谱容器一定能渲染 ==========
+        function initEcharts() {
+            if (!myChart) {
+                const dom = document.getElementById('graph-container');
+                // 强制销毁旧实例+重新初始化，避免渲染冲突
+                myChart = echarts.dispose(dom);
+                myChart = echarts.init(dom);
+                // 兜底：设置默认空图谱，避免空白
+                myChart.setOption({
+                    title: { text: '请输入疾病名称并点击查询', left: 'center', top: 'center' },
+                    tooltip: { trigger: 'item' },
+                    series: [{ type: 'graph', data: [], links: [] }]
+                });
+                console.log('ECharts图谱实例已强制初始化');
+            }
+        }
+
+        // ========== 多轮对话渲染 ==========
+        function renderChatHistory() {
+            const el = document.getElementById('answer-result');
+            let html = '';
+            chatHistory.forEach(item => {
+                if (item.role === 'user') {
+                    html += `<div class="chat-item"><div class="user-msg"><span>${item.content}</span></div></div>`;
+                } else {
+                    html += `<div class="chat-item"><div class="sys-msg"><span>${item.content}</span></div></div>`;
+                }
+            });
+            el.innerHTML = html;
+            el.scrollTop = el.scrollHeight;
+        }
+
+        // ========== 智能问答（多轮正常） ==========
+        const questionInput = document.getElementById('question-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const qaLoading = document.getElementById('qa-loading');
+        submitBtn.addEventListener('click', async () => {
+            const q = questionInput.value.trim();
+            if (!q) { alert('请输入查询问题！'); return; }
+            chatHistory.push({ role: 'user', content: q });
+            renderChatHistory();
+            questionInput.value = '';
+            qaLoading.style.display = 'block';
+            submitBtn.disabled = true;
+            try {
+                const res = await fetch('/api/medical_qa', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: q })
+                });
+                const data = await res.json();
+                const answer = data.code === 1 ? data.answer : `查询失败：${data.answer || '服务器异常'}`;
+                chatHistory.push({ role: 'system', content: answer });
+            } catch (e) {
+                chatHistory.push({ role: 'system', content: `查询失败：${e.message}` });
+                console.error('问答接口错误：', e);
+            } finally {
+                qaLoading.style.display = 'none';
+                submitBtn.disabled = false;
+                renderChatHistory();
+            }
+        });
+        // 回车键提交
+        questionInput.onkeypress = (e) => { if (e.key === 'Enter' && !submitBtn.disabled) submitBtn.click(); };
+
+        // ========== 【核心修复】知识图谱查询 - 强制调用+日志排查+兜底渲染 ==========
+        const kgInput = document.getElementById('kg-entity-input');
+        const kgBtn = document.getElementById('kg-query-btn');
+        const kgLoading = document.getElementById('kg-loading');
+        kgBtn.addEventListener('click', async () => {
+            const disease = kgInput.value.trim();
+            if (!disease) { alert('请输入疾病名称！'); return; }
+            kgLoading.style.display = 'block';
+            myChart.clear(); // 清空旧图谱
+            console.log(`开始查询疾病：${disease}`);
+            try {
+                // 调用后端图谱接口（和你后端100%匹配）
+                const res = await fetch('/api/graph/get_disease_relations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ disease: disease })
+                });
+                console.log('图谱接口响应状态：', res.status);
+                const data = await res.json();
+                console.log('图谱接口返回数据：', data);
+                // 渲染图谱
+                if (data.code === 1 && data.data && data.data.nodes && data.data.nodes.length > 0) {
+                    myChart.setOption({
+                        title: { text: `${disease} 关联知识图谱`, left: 'center' },
+                        tooltip: { trigger: 'item' },
+                        legend: { data: data.data.categories.map(c => c.name), bottom: 10 },
+                        series: [{
+                            type: 'graph',
+                            layout: 'force',
+                            symbolSize: 60,
+                            roam: true, // 支持拖拽/缩放
+                            label: { show: true, position: 'inside', fontSize: 12 },
+                            edgeLabel: { show: true, formatter: '{c}', fontSize: 10 },
+                            data: data.data.nodes,
+                            links: data.data.links,
+                            categories: data.data.categories,
+                            force: { repulsion: 2500, edgeLength: 180 }
+                        }]
+                    });
+                } else {
+                    // 无数据兜底提示
+                    myChart.setOption({
+                        title: { text: data.msg || `未查询到【${disease}】的关联数据`, left: 'center', top: 'center' },
+                        series: [{ type: 'graph', data: [], links: [] }]
+                    });
+                }
+            } catch (e) {
+                // 错误兜底提示
+                myChart.setOption({
+                    title: { text: `查询失败：${e.message}`, left: 'center', top: 'center', color: '#ff4d4f' },
+                    series: [{ type: 'graph', data: [], links: [] }]
+                });
+                console.error('图谱查询错误：', e);
+            } finally {
+                kgLoading.style.display = 'none';
+            }
+        });
+
+        // ========== 症状查询 ==========
+        const symptomInput = document.getElementById('symptom-input');
+        const symptomBtn = document.getElementById('symptom-query-btn');
+        const symptomEmpty = document.getElementById('symptom-empty');
+        const symptomLoading = document.getElementById('symptom-loading');
+        const symptomResult = document.getElementById('symptom-result-content');
+        symptomBtn.addEventListener('click', async () => {
+            const s = symptomInput.value.trim();
+            if (!s) { alert('请输入症状！'); return; }
+            symptomEmpty.style.display = 'none';
+            symptomLoading.style.display = 'block';
+            symptomResult.style.display = 'none';
+            try {
+                const res = await fetch('/api/infer/disease_by_symptom', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ symptom: s })
+                });
+                const data = await res.json();
+                symptomLoading.style.display = 'none';
+                symptomResult.style.display = 'block';
+                if (data.code === 1 && data.data.length > 0) {
+                    let html = '';
+                    data.data.forEach((item, i) => {
+                        html += `<div class="disease-item"><h4>${i+1}. ${item.疾病名称}（匹配度：${item.匹配度}）</h4>
+                        <p><strong>简介：</strong>${item.疾病简介 || '无'}</p>
+                        <p><strong>高危因素：</strong>${item.高危因素 || '无'}</p>
+                        <p><strong>多发群体：</strong>${item.多发群体 || '无'}</p></div>`;
+                    });
+                    symptomResult.innerHTML = html;
+                } else {
+                    symptomResult.innerHTML = `<div style="text-align: center; color: #666;">${data.msg || '未查询到相关疾病'}</div>`;
+                }
+            } catch (e) {
+                symptomLoading.style.display = 'none';
+                symptomResult.style.display = 'block';
+                symptomResult.innerHTML = `<span style="color: #ff4d4f;">查询失败：${e.message}</span>`;
+                console.error('症状查询错误：', e);
+            }
+        });
+
+        // ========== 页面加载初始化 ==========
+        window.onload = function() {
+            renderChatHistory(); // 初始化多轮对话
+            initEcharts(); // 强制初始化图谱，页面加载就完成，无需等点击
+            // 窗口自适应
+            window.onresize = () => { if (myChart) myChart.resize(); };
+            console.log('页面初始化完成，图谱实例已就绪');
+        };
+    </script>
+</body>
+</html>
